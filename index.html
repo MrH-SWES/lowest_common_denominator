@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Find the LCD</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Outfit',sans-serif;
+  background:#1a1a2e;
+  color:#eee;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+.header{
+  background:linear-gradient(135deg,#16213e,#0f3460);
+  padding:12px 20px;
+  width:100%;
+  text-align:center;
+  border-bottom:3px solid #e94560;
+  box-shadow:0 4px 20px rgba(0,0,0,.4);
+}
+.header h1{
+  font-family:'Fredoka',sans-serif;
+  font-size:clamp(18px,3vw,24px);
+  color:#fff;
+}
+
+.instructions{
+  font-family:'Fredoka',sans-serif;
+  font-size:clamp(14px,2.5vw,18px);
+  color:rgba(255,255,255,.8);
+  text-align:center;
+  margin:12px 16px 8px;
+  line-height:1.4;
+}
+.instructions .step-num{
+  display:inline-block;
+  background:#e94560;
+  color:#fff;
+  width:24px;height:24px;
+  border-radius:50%;
+  text-align:center;
+  line-height:24px;
+  font-size:13px;
+  font-weight:700;
+  margin-right:4px;
+}
+
+/* Selection display */
+.selection-display{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  margin:8px 0;
+  font-family:'Fredoka',sans-serif;
+  font-size:clamp(18px,3vw,26px);
+  font-weight:700;
+  min-height:40px;
+}
+.sel-a{color:#53d8fb}
+.sel-b{color:#ff6b6b}
+.sel-lcd{color:#06d6a0}
+.sel-label{color:rgba(255,255,255,.5);font-size:14px;font-weight:400}
+
+/* Chart container */
+.chart-container{
+  overflow-x:auto;
+  padding:0 8px 16px;
+  width:100%;
+  max-width:660px;
+}
+
+/* Multiplication chart */
+.mult-chart{
+  border-collapse:collapse;
+  margin:0 auto;
+}
+.mult-chart td, .mult-chart th{
+  width:clamp(36px,6vw,52px);
+  height:clamp(36px,6vw,52px);
+  text-align:center;
+  font-family:'Fredoka',sans-serif;
+  font-size:clamp(13px,2vw,17px);
+  font-weight:600;
+  border:1px solid rgba(255,255,255,.1);
+  transition:all .3s ease;
+  position:relative;
+}
+
+/* Corner cell */
+.mult-chart .corner{
+  background:#0f3460;
+  color:rgba(255,255,255,.3);
+  font-size:20px;
+}
+
+/* Header cells (clickable) */
+.mult-chart .col-header{
+  background:#16213e;
+  color:rgba(255,255,255,.7);
+  cursor:pointer;
+  user-select:none;
+}
+.mult-chart .col-header:hover{
+  background:#1a3a6e;
+  color:#fff;
+}
+.mult-chart .col-header.selected-a{
+  background:#53d8fb;
+  color:#1a1a2e;
+  box-shadow:0 0 12px rgba(83,216,251,.4);
+}
+.mult-chart .col-header.selected-b{
+  background:#ff6b6b;
+  color:#1a1a2e;
+  box-shadow:0 0 12px rgba(255,107,107,.4);
+}
+
+/* Row headers */
+.mult-chart .row-header{
+  background:#16213e;
+  color:rgba(255,255,255,.5);
+  font-size:clamp(10px,1.5vw,13px);
+  font-weight:400;
+}
+
+/* Data cells */
+.mult-chart .data-cell{
+  background:rgba(255,255,255,.03);
+  color:rgba(255,255,255,.25);
+}
+
+/* Highlighted column cells */
+.mult-chart .data-cell.highlight-a{
+  background:rgba(83,216,251,.15);
+  color:#53d8fb;
+}
+.mult-chart .data-cell.highlight-b{
+  background:rgba(255,107,107,.15);
+  color:#ff6b6b;
+}
+
+/* LCD match */
+.mult-chart .data-cell.lcd-match{
+  background:#06d6a0;
+  color:#1a1a2e;
+  font-weight:700;
+  box-shadow:0 0 16px rgba(6,214,160,.5);
+  transform:scale(1.1);
+  z-index:2;
+  border-radius:6px;
+}
+
+/* Animated reveal */
+@keyframes revealCell{
+  from{opacity:0;transform:scale(0.6)}
+  to{opacity:1;transform:scale(1)}
+}
+.mult-chart .data-cell.revealing{
+  animation:revealCell .25s ease-out forwards;
+}
+.mult-chart .data-cell.lcd-match.revealing{
+  animation:revealCell .4s ease-out forwards;
+}
+
+@keyframes pulse{
+  0%,100%{box-shadow:0 0 16px rgba(6,214,160,.5)}
+  50%{box-shadow:0 0 28px rgba(6,214,160,.8)}
+}
+.mult-chart .data-cell.lcd-pulse{
+  animation:pulse 1s ease-in-out infinite;
+}
+
+/* Narration */
+.narration{
+  background:rgba(233,69,96,.1);
+  border:2px solid rgba(233,69,96,.3);
+  border-radius:12px;
+  padding:12px 20px;
+  margin:10px 16px;
+  font-size:clamp(14px,2.5vw,17px);
+  line-height:1.5;
+  color:#fff;
+  text-align:center;
+  font-family:'Fredoka',sans-serif;
+  max-width:620px;
+  min-height:48px;
+}
+
+/* Buttons */
+.controls{
+  display:flex;
+  gap:10px;
+  margin:8px 0 16px;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+.btn{
+  padding:10px 24px;
+  border:none;
+  border-radius:12px;
+  font-family:'Fredoka',sans-serif;
+  font-size:15px;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .2s;
+  box-shadow:0 4px 12px rgba(0,0,0,.3);
+}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:#e94560;color:#fff}
+.btn.secondary{background:#16213e;color:#fff;border:2px solid #e94560}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* Challenge mode */
+.challenge-box{
+  background:rgba(255,255,255,.06);
+  border:2px solid rgba(255,255,255,.1);
+  border-radius:12px;
+  padding:14px;
+  margin:10px 16px;
+  max-width:620px;
+  text-align:center;
+}
+.challenge-box .prompt{
+  font-family:'Fredoka',sans-serif;
+  font-size:clamp(16px,2.5vw,20px);
+  color:#f9c74f;
+  margin-bottom:8px;
+}
+.challenge-input{
+  padding:8px 16px;
+  border-radius:8px;
+  border:2px solid rgba(255,255,255,.2);
+  background:#16213e;
+  color:#fff;
+  font-family:'Fredoka',sans-serif;
+  font-size:20px;
+  width:80px;
+  text-align:center;
+}
+.challenge-input:focus{
+  outline:none;
+  border-color:#e94560;
+}
+
+/* Mode tabs */
+.mode-tabs{
+  display:flex;
+  gap:6px;
+  margin:8px 0;
+}
+.mode-tab{
+  padding:8px 16px;
+  border:2px solid #e94560;
+  background:transparent;
+  color:#e94560;
+  font-family:'Fredoka',sans-serif;
+  font-size:14px;
+  font-weight:600;
+  border-radius:20px;
+  cursor:pointer;
+  transition:all .2s;
+}
+.mode-tab:hover{background:rgba(233,69,96,.15)}
+.mode-tab.active{background:#e94560;color:#fff}
+
+/* Explainer */
+.explainer{
+  max-width:620px;
+  width:100%;
+  margin:8px 16px 24px;
+  border-radius:12px;
+  background:rgba(255,255,255,.06);
+  border:2px solid rgba(255,255,255,.1);
+  overflow:hidden;
+}
+.explainer-toggle{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 18px;
+  cursor:pointer;
+  font-family:'Fredoka',sans-serif;
+  font-size:16px;
+  font-weight:600;
+  color:rgba(255,255,255,.7);
+  transition:color .2s;
+}
+.explainer-toggle:hover{color:#fff}
+.explainer-arrow{
+  transition:transform .3s;
+  font-size:12px;
+}
+.explainer-arrow.open{transform:rotate(180deg)}
+.explainer-content{
+  padding:4px 18px 16px;
+}
+.explainer-step{
+  margin-bottom:14px;
+  font-family:'Outfit',sans-serif;
+  font-size:15px;
+  line-height:1.6;
+  color:rgba(255,255,255,.85);
+}
+.explainer-step:last-child{margin-bottom:0}
+.explainer-step .step-num{
+  vertical-align:middle;
+  margin-right:6px;
+}
+.explainer-example{
+  display:block;
+  margin-top:4px;
+  padding:6px 12px;
+  background:rgba(255,255,255,.05);
+  border-radius:8px;
+  color:rgba(255,255,255,.65);
+  font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Find the Lowest Common Denominator</h1>
+</div>
+
+<div class="mode-tabs">
+  <button class="mode-tab active" data-mode="explore">Explore</button>
+  <button class="mode-tab" data-mode="challenge">Challenge</button>
+</div>
+
+<!-- Challenge mode -->
+<div class="challenge-box" id="challengeBox" style="display:none">
+  <div class="prompt" id="challengePrompt"></div>
+  <div style="margin-top:8px">
+    <input type="number" class="challenge-input" id="challengeInput" min="1" max="200"/>
+    <button class="btn primary" onclick="checkAnswer()" style="margin-left:8px;padding:8px 18px">Check</button>
+  </div>
+  <div id="challengeFeedback" style="margin-top:8px;font-family:Fredoka;font-size:16px;min-height:24px"></div>
+</div>
+
+<div class="instructions" id="instructions">
+  <span class="step-num">1</span> Click a denominator on top
+  &nbsp;&nbsp;
+  <span class="step-num">2</span> Click a second one
+  &nbsp;&nbsp;
+  <span class="step-num">3</span> Watch the multiples!
+</div>
+
+<div class="selection-display" id="selectionDisplay">
+  <span class="sel-label">Pick two denominators above ↑</span>
+</div>
+
+<div class="chart-container">
+  <table class="mult-chart" id="chart"></table>
+</div>
+
+<div class="narration" id="narration">Click any number in the top row to start!</div>
+
+<div class="controls">
+  <button class="btn secondary" onclick="resetChart()">Reset</button>
+  <button class="btn primary" id="btnAnimate" onclick="animateMultiples()" disabled>Show Multiples →</button>
+</div>
+
+<div class="explainer" id="explainer">
+  <div class="explainer-toggle" onclick="toggleExplainer()">
+    <span>How to Find the LCD</span>
+    <span class="explainer-arrow" id="explainerArrow">▼</span>
+  </div>
+  <div class="explainer-content" id="explainerContent" style="display:none">
+    <div class="explainer-step">
+      <span class="step-num">1</span>
+      <strong>Check:</strong> Does the smaller number divide evenly into the bigger one?<br/>
+      If yes, the bigger number <em>is</em> the LCD!<br/>
+      <span class="explainer-example">Example: 3 and 6 → 6 ÷ 3 = 2 ✓ → LCD is <strong>6</strong></span>
+    </div>
+    <div class="explainer-step">
+      <span class="step-num">2</span>
+      <strong>If not:</strong> List the multiples of each number until you find a match.<br/>
+      <span class="explainer-example">
+        Example: 4 and 6<br/>
+        Multiples of 4: 4, 8, <strong>12</strong>, 16, 20…<br/>
+        Multiples of 6: 6, <strong>12</strong>, 18, 24…<br/>
+        LCD is <strong>12</strong>
+      </span>
+    </div>
+    <div class="explainer-step">
+      <span class="step-num">3</span>
+      <strong>Shortcut:</strong> If the two numbers share no common factors, just multiply them!<br/>
+      <span class="explainer-example">Example: 3 and 5 → 3 × 5 = <strong>15</strong> → LCD is <strong>15</strong></span>
+    </div>
+  </div>
+</div>
+
+<script>
+const SIZE = 12;
+let selectedA = null;
+let selectedB = null;
+let animating = false;
+let currentMode = 'explore';
+let challengePair = null;
+let streak = 0;
+
+function buildChart(){
+  const table = document.getElementById('chart');
+  table.innerHTML = '';
+  
+  // Header row
+  const headerRow = document.createElement('tr');
+  const corner = document.createElement('th');
+  corner.className = 'corner';
+  corner.textContent = '×';
+  headerRow.appendChild(corner);
+  
+  for(let c=1;c<=SIZE;c++){
+    const th = document.createElement('th');
+    th.className = 'col-header';
+    th.textContent = c;
+    th.dataset.num = c;
+    th.onclick = () => selectDenominator(c);
+    headerRow.appendChild(th);
+  }
+  table.appendChild(headerRow);
+  
+  // Data rows
+  for(let r=1;r<=SIZE;r++){
+    const row = document.createElement('tr');
+    const rowHead = document.createElement('td');
+    rowHead.className = 'row-header';
+    rowHead.textContent = '×' + r;
+    row.appendChild(rowHead);
+    
+    for(let c=1;c<=SIZE;c++){
+      const td = document.createElement('td');
+      td.className = 'data-cell';
+      td.textContent = r * c;
+      td.dataset.row = r;
+      td.dataset.col = c;
+      td.dataset.value = r * c;
+      row.appendChild(td);
+    }
+    table.appendChild(row);
+  }
+}
+
+function selectDenominator(num){
+  if(animating) return;
+  
+  if(selectedA === null){
+    selectedA = num;
+    highlightHeader(num, 'selected-a');
+    updateSelectionDisplay();
+    document.getElementById('narration').innerHTML = `<span style="color:#53d8fb">Multiples of ${num}</span> — now pick a second denominator.`;
+    document.getElementById('btnAnimate').disabled = true;
+  } else if(selectedB === null && num !== selectedA){
+    selectedB = num;
+    highlightHeader(num, 'selected-b');
+    updateSelectionDisplay();
+    document.getElementById('narration').innerHTML = `<span style="color:#53d8fb">Multiples of ${selectedA}</span> and <span style="color:#ff6b6b">multiples of ${selectedB}</span> — let's find where they match!`;
+    document.getElementById('btnAnimate').disabled = false;
+    
+    if(currentMode === 'challenge'){
+      // Just highlight both columns - no LCD reveal
+      highlightColumns(selectedA, selectedB);
+      document.getElementById('narration').innerHTML = `Look at the <span style="color:#53d8fb">multiples of ${selectedA}</span> and <span style="color:#ff6b6b">multiples of ${selectedB}</span>. What's the smallest number in both columns?`;
+      document.getElementById('btnAnimate').disabled = true;
+    } else {
+      // Auto-animate after a brief pause
+      setTimeout(() => animateMultiples(), 600);
+    }
+  } else if(num === selectedA || num === selectedB){
+    // Clicking same one - ignore
+  } else {
+    // Already have two - reset and start fresh
+    resetChart();
+    selectDenominator(num);
+  }
+}
+
+function highlightHeader(num, cls){
+  document.querySelectorAll('.col-header').forEach(th => {
+    if(parseInt(th.dataset.num) === num) th.classList.add(cls);
+  });
+}
+
+function updateSelectionDisplay(){
+  const disp = document.getElementById('selectionDisplay');
+  if(selectedA && !selectedB){
+    disp.innerHTML = `<span class="sel-a">${selectedA}</span> <span style="color:rgba(255,255,255,.3)">and ?</span>`;
+  } else if(selectedA && selectedB){
+    disp.innerHTML = `<span class="sel-a">${selectedA}</span> <span style="color:rgba(255,255,255,.5)">and</span> <span class="sel-b">${selectedB}</span>`;
+  }
+}
+
+function highlightColumns(a, b){
+  for(let r=1;r<=SIZE;r++){
+    const cellA = document.querySelector(`.data-cell[data-row="${r}"][data-col="${a}"]`);
+    const cellB = document.querySelector(`.data-cell[data-row="${r}"][data-col="${b}"]`);
+    if(cellA) cellA.classList.add('highlight-a');
+    if(cellB) cellB.classList.add('highlight-b');
+  }
+}
+
+function animateMultiples(){
+  if(!selectedA || !selectedB || animating) return;
+  animating = true;
+  document.getElementById('btnAnimate').disabled = true;
+  
+  const a = selectedA;
+  const b = selectedB;
+  
+  // Find LCD
+  function gcd(x,y){return y?gcd(y,x%y):x}
+  const lcd = (a*b)/gcd(a,b);
+  
+  // Collect cells to reveal for each column, row by row
+  const cellsA = [];
+  const cellsB = [];
+  
+  for(let r=1;r<=SIZE;r++){
+    const val = r * a;
+    const cellA = document.querySelector(`.data-cell[data-row="${r}"][data-col="${a}"]`);
+    if(cellA) cellsA.push({cell:cellA, val, row:r});
+    
+    const cellB_el = document.querySelector(`.data-cell[data-row="${r}"][data-col="${b}"]`);
+    if(cellB_el) cellsB.push({cell:cellB_el, val, row:r});
+  }
+  
+  // Reveal row by row with delay
+  let delay = 0;
+  const STEP_DELAY = 300;
+  let lcdFound = false;
+  let lcdRow = Math.ceil(lcd / Math.max(a,b));
+  // Actually find the max row we need
+  const maxRowNeeded = Math.max(lcd/a, lcd/b);
+  
+  for(let r=1;r<=SIZE;r++){
+    const valA = r * a;
+    const valB = r * b;
+    
+    // Reveal column A cell at this row
+    if(r <= SIZE){
+      const cA = cellsA[r-1];
+      if(cA){
+        setTimeout(()=>{
+          cA.cell.classList.add('highlight-a','revealing');
+          // Check if this value matches any in column B already revealed
+          checkForLCD(a, b, lcd, r);
+        }, delay);
+      }
+    }
+    
+    // Reveal column B cell at this row (slightly after A)
+    if(r <= SIZE){
+      const cB = cellsB[r-1];
+      if(cB){
+        setTimeout(()=>{
+          cB.cell.classList.add('highlight-b','revealing');
+          checkForLCD(a, b, lcd, r);
+        }, delay + 150);
+      }
+    }
+    
+    delay += STEP_DELAY;
+    
+    // Stop after we've gone past LCD
+    if(valA >= lcd && valB >= lcd && !lcdFound){
+      lcdFound = true;
+    }
+  }
+  
+  // After all reveals, find and highlight the LCD
+  setTimeout(()=>{
+    highlightLCD(a, b, lcd);
+    animating = false;
+  }, delay + 200);
+}
+
+function checkForLCD(a, b, lcd, currentRow){
+  // Update narration as we go
+  const narr = document.getElementById('narration');
+  const valA = currentRow * a;
+  const valB = currentRow * b;
+  narr.innerHTML = `<span style="color:#53d8fb">${a} × ${currentRow} = ${valA}</span> &nbsp;|&nbsp; <span style="color:#ff6b6b">${b} × ${currentRow} = ${valB}</span>`;
+}
+
+function highlightLCD(a, b, lcd){
+  // Find all cells with the LCD value in columns a and b
+  const rowA = lcd / a;
+  const rowB = lcd / b;
+  
+  const cellA = document.querySelector(`.data-cell[data-row="${rowA}"][data-col="${a}"]`);
+  const cellB = document.querySelector(`.data-cell[data-row="${rowB}"][data-col="${b}"]`);
+  
+  if(cellA){
+    cellA.classList.remove('highlight-a');
+    cellA.classList.add('lcd-match','revealing');
+    setTimeout(()=>cellA.classList.add('lcd-pulse'),500);
+  }
+  if(cellB){
+    cellB.classList.remove('highlight-b');
+    cellB.classList.add('lcd-match','revealing');
+    setTimeout(()=>cellB.classList.add('lcd-pulse'),500);
+  }
+  
+  const disp = document.getElementById('selectionDisplay');
+  disp.innerHTML = `<span class="sel-a">${a}</span> <span style="color:rgba(255,255,255,.5)">and</span> <span class="sel-b">${b}</span> <span style="color:rgba(255,255,255,.5)">→ LCD =</span> <span class="sel-lcd">${lcd}</span>`;
+  
+  const narr = document.getElementById('narration');
+  narr.innerHTML = `The first number in <strong>both</strong> columns is <span style="color:#06d6a0;font-weight:700">${lcd}</span>! That's the LCD. To add fractions with denominators ${a} and ${b}, convert them both to <span style="color:#06d6a0;font-weight:700">${lcd}ths</span>.`;
+  
+  if(currentMode === 'challenge'){
+    document.getElementById('challengeInput').focus();
+  }
+}
+
+function resetChart(){
+  selectedA = null;
+  selectedB = null;
+  animating = false;
+  buildChart();
+  document.getElementById('selectionDisplay').innerHTML = '<span class="sel-label">Pick two denominators above ↑</span>';
+  document.getElementById('narration').innerHTML = 'Click any number in the top row to start!';
+  document.getElementById('btnAnimate').disabled = true;
+  if(currentMode === 'challenge'){
+    generateChallenge();
+  }
+}
+
+// Challenge mode
+function generateChallenge(){
+  const pairs = [
+    [2,3],[2,5],[3,4],[3,5],[4,5],[2,7],[3,7],[4,6],[6,8],[3,8],
+    [4,9],[5,6],[6,7],[8,3],[9,6],[4,10],[5,8],[6,10],[8,12],[9,12]
+  ];
+  challengePair = pairs[Math.floor(Math.random()*pairs.length)];
+  if(Math.random()>.5) challengePair = [challengePair[1],challengePair[0]];
+  
+  document.getElementById('challengePrompt').innerHTML = `What is the LCD of <span style="color:#53d8fb">${challengePair[0]}</span> and <span style="color:#ff6b6b">${challengePair[1]}</span>?`;
+  document.getElementById('challengeInput').value = '';
+  document.getElementById('challengeFeedback').textContent = '';
+  document.getElementById('narration').innerHTML = `Find the smallest number that appears in <span style="color:#53d8fb">both</span> <span style="color:#ff6b6b">columns</span>!`;
+  
+  // Pre-highlight the two columns and headers
+  selectedA = challengePair[0];
+  selectedB = challengePair[1];
+  highlightHeader(selectedA, 'selected-a');
+  highlightHeader(selectedB, 'selected-b');
+  highlightColumns(selectedA, selectedB);
+  updateSelectionDisplay();
+  
+  setTimeout(() => document.getElementById('challengeInput').focus(), 100);
+}
+
+function checkAnswer(){
+  if(!challengePair) return;
+  const input = parseInt(document.getElementById('challengeInput').value);
+  function gcd(x,y){return y?gcd(y,x%y):x}
+  const lcd = (challengePair[0]*challengePair[1])/gcd(challengePair[0],challengePair[1]);
+  const fb = document.getElementById('challengeFeedback');
+  
+  if(input === lcd){
+    streak++;
+    fb.innerHTML = `<span style="color:#06d6a0">✓ Correct! ${streak > 1 ? '🔥 ' + streak + ' in a row!' : ''}</span>`;
+    
+    // Animate the chart to confirm their answer
+    selectedA = challengePair[0];
+    selectedB = challengePair[1];
+    highlightHeader(selectedA, 'selected-a');
+    highlightHeader(selectedB, 'selected-b');
+    updateSelectionDisplay();
+    setTimeout(() => {
+      animateMultiples();
+    }, 300);
+    
+    // Move to next problem after animation finishes
+    setTimeout(()=>{
+      resetChart();
+    }, 4500);
+  } else if(input){
+    streak = 0;
+    if(input % challengePair[0] === 0 && input % challengePair[1] === 0){
+      fb.innerHTML = `<span style="color:#f9c74f">${input} works, but can you find a smaller one?</span>`;
+    } else {
+      fb.innerHTML = `<span style="color:#ff6b6b">${input} isn't a multiple of both ${challengePair[0]} and ${challengePair[1]}. Try again!</span>`;
+    }
+  }
+}
+
+document.getElementById('challengeInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') checkAnswer();
+});
+
+// Mode switching
+document.querySelectorAll('.mode-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    currentMode = tab.dataset.mode;
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t === tab));
+    document.getElementById('challengeBox').style.display = currentMode === 'challenge' ? '' : 'none';
+    document.getElementById('instructions').style.display = currentMode === 'challenge' ? 'none' : '';
+    document.getElementById('selectionDisplay').style.display = currentMode === 'challenge' ? 'none' : '';
+    document.getElementById('btnAnimate').style.display = currentMode === 'challenge' ? 'none' : '';
+    resetChart();
+  });
+});
+
+// Init
+buildChart();
+
+function toggleExplainer(){
+  const content = document.getElementById('explainerContent');
+  const arrow = document.getElementById('explainerArrow');
+  if(content.style.display === 'none'){
+    content.style.display = '';
+    arrow.classList.add('open');
+  } else {
+    content.style.display = 'none';
+    arrow.classList.remove('open');
+  }
+}
+</script>
+</body>
+</html>
